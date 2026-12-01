@@ -11,6 +11,9 @@ by the calibrated diffusion model of diffusion_sim.py.
     s = simulate_cfd(ratio=8, temp=100, time=4)                  # one run, ~5-10 s
     s, info = simulate_cfd(8, 100, 4, return_fields=True)       # + fields for plotting
 
+    from convection_sim import simulate_brew                      # the four inputs directly
+    s = simulate_brew(tea_g=2.5, water_ml=250, temp=100, time=4)  # bag size scales with tea_g
+
 Inputs (as the other simulators): ratio (g leaf per L), temp (C when
 poured), time (min the bag stays in). Output: strength, mg GAE/mL, of the
 tea after the bag is lifted out and the mug is given a stir (= tea released
@@ -84,10 +87,15 @@ LEAF_EVERY = 10          # update the leaf diffusion model every N flow steps
 
 
 class _Grid:
-    def __init__(self, volume_ml):
+    def __init__(self, volume_ml, bag_scale=1.0):
         self.R = MUG_RADIUS
         self.H = volume_ml * 1e-6 / (np.pi * self.R**2)
         self.dr, self.dz = self.R / NR, self.H / NZ
+        # bag region: volume scales with the tea mass (bag_scale = linear size factor),
+        # kept inside the mug (at least 2 cells clear of the wall and the bottom)
+        bag_r = min(BAG_RADIUS * bag_scale, self.R - 2 * self.dr)
+        bag_h = min(BAG_HEIGHT * bag_scale, self.H - BAG_TOP_GAP - 2 * self.dz)
+        self.bag_radius, self.bag_height = bag_r, bag_h
         # cell centres and corner coordinates
         self.rc = (np.arange(NR) + 0.5) * self.dr
         self.zc = (np.arange(NZ) + 0.5) * self.dz
@@ -101,9 +109,9 @@ class _Grid:
         # bag mask on cells and on corners
         rr, zz = np.meshgrid(self.rc, self.zc, indexing="ij")
         top = self.H - BAG_TOP_GAP
-        self.bag = (rr < BAG_RADIUS) & (zz < top) & (zz > top - BAG_HEIGHT)
+        self.bag = (rr < bag_r) & (zz < top) & (zz > top - bag_h)
         rn, zn = np.meshgrid(self.rn, self.zn, indexing="ij")
-        self.bag_n = (rn < BAG_RADIUS) & (zn < top) & (zn > top - BAG_HEIGHT)
+        self.bag_n = (rn < bag_r) & (zn < top) & (zn > top - bag_h)
         self._poisson()
 
     def _poisson(self):
@@ -189,11 +197,11 @@ def _advect_diffuse(phi, Qr, Qz, g, kappa, dt):
 
 def simulate_cfd(ratio, temp, time, volume_ml=250.0, mug_mass_g=300.0,
                  room_temp=20.0, humidity=0.5, nu_eff=None, return_fields=False,
-                 snapshot_every_s=None):
+                 snapshot_every_s=None, _bag_scale=None):
     """One convection-diffusion run. Scalars only (each run is expensive)."""
     nu = NU_EFF if nu_eff is None else float(nu_eff)
-    g = _Grid(volume_ml)
     W = ratio * volume_ml / 1000.0
+    g = _Grid(volume_ml, 1.0 if _bag_scale is None else _bag_scale)
     leaves = _Leaves(W, temp)
     # explicit diffusion stability (axisymmetric Laplacian incl. 1/r^2 term), at most dt
     dt = min(DT, 0.4 / (nu * (3 / g.dr**2 + 2 / g.dz**2)))
@@ -286,6 +294,30 @@ def simulate_cfd(ratio, temp, time, volume_ml=250.0, mug_mass_g=300.0,
         info.update(grid=g, T=T, c=c_ml, psi=psi, omega=omega, snapshots=snaps)
         return strength, info
     return strength
+
+
+REF_TEA_G = 2.0     # g of leaf the default bag region (r 15 mm, h 25 mm) was sized for
+
+BREW_BOUNDS = {"tea_g": (1.0, 6.0), "water_ml": (150.0, 400.0),
+               "temp": (60.0, 100.0), "time": (0.5, 10.0)}
+
+
+def simulate_brew(tea_g, water_ml, temp, time, **kwargs):
+    """Convection-diffusion run with the four inputs set directly.
+
+    tea_g     grams of leaf (one bag ~2-3 g; two bags ~5 g)        1-6
+    water_ml  water poured into the mug, mL                       150-400
+    temp      water temperature when poured, C                    60-100
+    time      minutes the bag stays in                            0.5-10
+
+    The bag region's volume scales with the tea mass (linear size ~ mass^1/3),
+    the water depth with the volume (mug radius fixed at 4 cm). Returns the
+    stirred strength in mg GAE/mL, like simulate_cfd; extra keyword arguments
+    (room_temp, mug_mass_g, nu_eff, return_fields, ...) are passed through.
+    """
+    ratio = 1000.0 * tea_g / water_ml
+    return simulate_cfd(ratio, temp, time, volume_ml=water_ml,
+                        _bag_scale=(tea_g / REF_TEA_G) ** (1 / 3), **kwargs)
 
 
 if __name__ == "__main__":
