@@ -10,6 +10,7 @@ A physics-based simulator of black tea strength, for building a machine-learning
 | `simulator/teabag_mug_sim.py` | **Tea bag in a mug simulator.** Same inputs and output, but the water cools freely (heats the mug, loses heat through the wall and by evaporation) and the bag slows extraction. 100,000 runs in ~1 s. |
 | `simulator/diffusion_sim.py` | **Diffusion simulator.** Fick's law solved by finite differences inside leaf particles (9 size classes, surface film, finite cup). Most accurate on held-out data (0.5 %). `method="series"` gives a 100x faster analytic approximation (about 2.5 % lower), a ready-made low/high-fidelity pair. Same inputs and output as tea_sim.py. |
 | `simulator/convection_sim.py` | **Convection–diffusion "CFD-lite" mug simulator.** 2D axisymmetric Navier–Stokes (vorticity–streamfunction, finite differences) with temperature- and tea-driven buoyancy, heat loss, and the tea bag as a porous region releasing tea via the diffusion model. ~3–10 s per run, so a genuinely expensive simulator. Effective mixing coefficient is assumed. |
+| `simulator/lian_astill_cfd.py` | **Remake of the Lian & Astill (2002) Unilever tea-bag CFD** (originally run in the commercial FIDAP code; no code was published). Isothermal, 2D axisymmetric Navier–Stokes on a staggered grid with pressure projection, Darcy–Brinkman porous bag, tea-solids buoyancy, molecular diffusion, first-order leaf release; 200 mL in a 56 mm beaker. Bag permeability is fitted to their static-bag experiment (RMS 0.15 absorbance). ~30 s per 4-minute brew. Plots: `docs/lian_astill_remake_*.png`. |
 | `simulator/calibrate.py` | How the leaf parameters were fitted, and the held-out test (needs scipy). |
 | `simulator/tea_brewing_explained.ipynb` | Explainer: tea chemistry, the polyphenol assay, colour and Beer–Lambert, diffusion maths, temperature, the simulator and its calibration, further reading. |
 | `docs/` | PDF version of the explainer and plots (including the convection flow and tea plume). |
@@ -26,6 +27,7 @@ python tea_sim.py            # strength curve for a standard mug
 python teabag_mug_sim.py     # tea bag in a cooling mug, with water temperature
 python diffusion_sim.py      # Fick's-law diffusion, finite differences vs series
 python convection_sim.py     # one convection-diffusion run (~5 s)
+python lian_astill_cfd.py    # remake of the 2002 tea-bag CFD, static bag, 4 min (~30 s)
 ```
 
 ```python
