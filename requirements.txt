@@ -1,4 +1,4 @@
 numpy
 matplotlib
-scipy        # only for simulator/calibrate.py
+scipy        # simulator/calibrate.py and simulator/convection_sim.py
 pyserial     # only for spectrometer/log_brew.py
