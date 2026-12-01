@@ -1,0 +1,4 @@
+numpy
+matplotlib
+scipy        # only for simulator/calibrate.py
+pyserial     # only for spectrometer/log_brew.py
