@@ -41,6 +41,7 @@ import diffusion_sim, convection_sim
 diffusion_sim.simulate(10, 95, 3)                      # finite-difference diffusion
 diffusion_sim.simulate(10, 95, 3, method="series")     # fast approximation
 convection_sim.simulate_cfd(8, 100, 4)                 # 2D convection-diffusion, one run
+convection_sim.simulate_brew(2.5, 250, 100, 4)         # same, inputs: tea g, water mL, temp C, time min
 ```
 
 Both accept numpy arrays, so a whole design of experiments runs in one call. Suggested input ranges are in `BOUNDS`.
