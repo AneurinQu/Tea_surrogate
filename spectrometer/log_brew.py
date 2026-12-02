@@ -99,6 +99,7 @@ def main():
     ser = serial.Serial(a.port, 115200, timeout=2)
     time.sleep(2.5)                       # Arduino resets when the port opens
     ser.reset_input_buffer()
+    ser.write(b"O"); time.sleep(0.2)      # mug mode uses the sensor's onboard white LED
     for _ in range(abs(a.gain_steps)):
         ser.write(b"+" if a.gain_steps > 0 else b"-"); time.sleep(0.2)
 

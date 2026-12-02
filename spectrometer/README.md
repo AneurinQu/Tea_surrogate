@@ -1,6 +1,15 @@
-# Arduino tea spectrometer
+# Arduino tea photometer / spectrometer
 
-Measures how much light the tea absorbs in 8 colour bands (415 to 680 nm), about twice a second, from above the mug, while the tea brews.
+One Arduino + AS7341 sensor, two ways to use it. The same sketch does both; the Python scripts switch the light source.
+
+| Mode | Script | How | Use it for |
+|---|---|---|---|
+| **Cuvette photometer (recommended)** | `photometer.py` | A blue ~450 nm LED on pin D3 shines through a 1 cm cuvette of diluted tea onto the sensor | Your main measurements: a clean Beer–Lambert absorbance at 445 nm, written straight into the brew plan CSV |
+| In-mug spectrometer | `log_brew.py` | The sensor's own white LED looks down into the mug | Continuous curves while a brew happens; the light path is not well defined, so it is semi-quantitative |
+
+**For the cuvette photometer, follow [PHOTOMETER_GUIDE.md](PHOTOMETER_GUIDE.md)**: checklist, parts, building the holder, the linearity check, the routine for each brew, and how the reading links to the simulators.
+
+The rest of this page describes the in-mug mode.
 
 ## Parts (about £35 if you need everything)
 
