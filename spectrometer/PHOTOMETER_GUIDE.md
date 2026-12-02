@@ -2,21 +2,22 @@
 
 You are building a **single-wavelength photometer**: a blue LED shines through a 1 cm cuvette of diluted tea onto your AS7341 sensor. It measures absorbance at about 445 nm, which by the Beer–Lambert law is proportional to the concentration of the brown tea pigments, and so to the total polyphenols the simulators output. It is the same idea as your friend's Raspberry Pi photometer (LED, cuvette, photodiode), with the AS7341 as the detector and a blue LED instead of their 620 nm red one, because tea absorbs blue light and the blue dye in their lab absorbs red.
 
-Cost: about £20 on top of the Arduino and AS7341 you already have.
+Cost: about £60 for everything, or about £70 with the optional scale. Every part below has a UK shop link (prices checked on 2 December 2026).
 
 ---
 
 ## Master checklist
 
-**Buy**
-- [ ] 5 mm blue LED, 450–470 nm (a "royal blue 450 nm" LED is ideal), water-clear lens
-- [ ] 220 Ω resistor (and a breadboard and jumper wires if you don't have them)
-- [ ] Disposable polystyrene cuvettes, 10 mm path, 4.5 mL, pack of 100
-- [ ] Caps for the cuvettes, or a roll of Parafilm
-- [ ] Plastic syringes: two 1 mL and two 5 mL (oral or Luer syringes)
-- [ ] Black foam board (or thick black card), hot glue, black electrical tape
-- [ ] A small cardboard box to cover the holder
-- [ ] Optional: a 0.01 g jewellery scale (about £10) to weigh tea bags and check dilutions
+**Buy** (links and prices in section 1)
+- [ ] Arduino Uno (or a compatible DFRduino Uno) and a USB-A to USB-B cable
+- [ ] Adafruit AS7341 colour sensor and a STEMMA QT to jumper-wire cable
+- [ ] 5 mm blue LEDs, about 465 nm, clear lens
+- [ ] 220 Ω resistors
+- [ ] Half-size breadboard and jumper wires
+- [ ] Plastic cuvettes, 10 mm path, 4.5 mL, pack of 100
+- [ ] Oral syringes: two 1 mL and two 5 mL
+- [ ] Black foam board (5 mm), hot glue, black electrical tape, a small cardboard box
+- [ ] Optional: a 0.01 g pocket scale to weigh tea bags and check dilutions
 
 **Build (one evening)**
 - [ ] Make the cuvette holder with the LED and sensor facing each other through 3 mm holes
@@ -42,17 +43,26 @@ Cost: about £20 on top of the Arduino and AS7341 you already have.
 
 ## 1. Parts
 
-| Part | Why | Approx. cost |
-|---|---|---|
-| Arduino Uno/Nano + Adafruit AS7341 | you already have them; the AS7341's 445 nm channel is the detector | £0 |
-| 5 mm blue LED, 450–470 nm | light source; tea absorbs strongly here, so it is sensitive | £1–3 |
-| 220 Ω resistor | limits the LED to about 9 mA from a 5 V pin | pennies |
-| 100 × PS cuvettes, 10 mm, 4.5 mL | fixed 1 cm path length; rinse and reuse them | £6–10 |
-| Cuvette caps or Parafilm | so you can invert to mix | £3–5 |
-| 1 mL and 5 mL syringes | accurate tea and water volumes | £3–5 |
-| Black foam board, hot glue, black tape, small box | holder and light-tight cover | £5 |
+Prices were checked on 2 December 2026 and include VAT unless marked. The Pi Hut can supply all the electronics in one order (free UK delivery over a set spend). Small stock levels change quickly, so there is a backup for anything that was sold out.
 
-You don't need a spectrophotometer. Beer–Lambert needs one wavelength, and the AS7341 still gives you 415, 445 and 480 nm for free, which is a useful check on the pigment mix.
+| Part | Why | Where to buy | Price |
+|---|---|---|---|
+| Arduino board | runs the sensor and LED, talks to your laptop over USB | [DFRduino Uno R3, The Pi Hut](https://thepihut.com/products/dfrduino-uno-r3-arduino-compatible) (Arduino-compatible, works the same). Or the official [Arduino Uno Rev3, The Pi Hut](https://thepihut.com/products/arduino-uno-rev-3) for £24.50 | £12.40 |
+| USB-A to USB-B cable | the Uno's USB lead isn't included. Use a USB-C adapter if your laptop has no USB-A | [USB-A to USB-B Cable, The Pi Hut](https://thepihut.com/products/usb-to-b-usb-cable) | £2.50 |
+| Adafruit AS7341 sensor | the detector; its 445 nm channel reads the blue light | [AS7341 breakout, The Pi Hut](https://thepihut.com/products/adafruit-as7341-10-channel-light-color-sensor-breakout). Also at [Pimoroni](https://shop.pimoroni.com/products/adafruit-as7341-10-channel-light-color-sensor-breakout-stemma-qt-qwiic) | £18.40 |
+| STEMMA QT to male jumper cable | plugs into the sensor without soldering | [The Pi Hut](https://thepihut.com/products/stemma-qt-qwiic-jst-sh-4-pin-to-premium-male-headers-cable) (sold out when checked). Backup: [Seeed Qwiic/STEMMA QT to male/female jumper set, Cool Components](https://coolcomponents.co.uk/products/grove-qwiic-stemma-qt-interface-to-male-female-jumper-cables). Or solder the header pins that come with the sensor | £1 |
+| Blue LED, 5 mm, 465 nm, clear lens | the light source; tea absorbs blue strongly | [Ultra Bright LED 5mm Blue, 10 pack, The Pi Hut](https://thepihut.com/products/ultra-bright-led-5mm-blue-10-pack). Backup: [Adafruit Super Bright Blue 25 pack](https://thepihut.com/products/super-bright-blue-5mm-led-25-pack) (also 465 nm, £7.40) | £1.50 |
+| 220 Ω resistors | limit the LED current to about 9 mA | [Resistor Packs, choose "50x 220 Ω", The Pi Hut](https://thepihut.com/products/resistor-packs) | £1 |
+| Half-size breadboard + jumper wires | to connect everything without soldering | [Half Size Breadboard + 78 jumper wires, The Pi Hut](https://thepihut.com/products/adafruit-half-size-breadboard-78-piece-22awg-jumper-wire-bundle) | £9.60 |
+| Plastic cuvettes, 10 mm path, 4.5 mL, 100 pack | the fixed 1 cm path; rinse and reuse them | [Plastic Cuvettes, pack of 100, Philip Harris](https://www.philipharris.co.uk/product/lab-equipment/measuring-equipment/colorimeters/plastic-cuvettes-pack-of-100/b8a60069) or the same item at [Hope Education](https://www.hope-education.co.uk/product/science/lab-equipment/measuring-equipment/plastic-cuvettes-pack-of-100/he1007181) (price shown at checkout; typically under £15). Your chemistry friend's lab may also spare some | ~£10–15 |
+| Oral syringes, 1 mL and 5 mL | measure tea and water accurately; also used to mix in the cuvette | [1 mL, Medisave](https://medisave.co.uk/oral-syringe-1ml.html) (£0.23 each) and [5 mL, Medisave](https://www.medisave.co.uk/oral-syringe-5ml.html) (£0.47 each). Buy 3 of each. Any pharmacy also sells them | ~£2 |
+| Black foam board, 5 mm, A4 | the cuvette holder | [Cathedral black foamboard A4, 5 pack, Rapid Online](https://www.rapidonline.com/cathedral-products-fbbka45-foamboard-black-5mm-a4-210-x-297mm-5pk-52-4665) (£2.54) or [West Design A4 5 pack, Hobbycraft](https://www.hobbycraft.co.uk/west-design-black-foam-board-a4-5-pack/574238-1000) (£9) | £2.54 |
+| Hot glue, black electrical tape, small cardboard box | assembly and light-tight cover | any hardware shop or supermarket; you may have them | £0–5 |
+| Optional: 0.01 g pocket scale | weigh each tea bag; check dilutions by mass | [Mercury pocket scales 300 g / 0.01 g, CPC Farnell](https://cpc.farnell.com/unbranded/in06019/pocket-scales-300g-0-01g/dp/IN06019) (£8.59 ex VAT) | ~£10 |
+
+You don't need a spectrophotometer. Beer–Lambert needs one wavelength, and the AS7341 still gives you 415, 445 and 480 nm for free, which is a useful check on the pigment mix. The cuvettes may be polystyrene or acrylic (PMMA); both are clear at 445 nm. Put the water in first so hot tea is diluted straight away and never softens the plastic.
+
+You also need the free [Arduino IDE](https://www.arduino.cc/en/software) and Python 3 on your laptop.
 
 ## 2. Build the holder
 
@@ -81,7 +91,7 @@ If you can 3D-print, search Printables or Thingiverse for "cuvette holder LED" a
 
 ## 4. Software and first test
 
-1. Arduino IDE: install **Adafruit AS7341** from the Library Manager if you haven't. Upload `tea_spectrometer/tea_spectrometer.ino`. It now uses the D3 LED by default; `log_brew.py` switches it back to the onboard LED for the old in-mug mode, so you never need to re-upload.
+1. Install the [Arduino IDE](https://www.arduino.cc/en/software). In **Tools → Board** pick **Arduino Uno** (also for the DFRduino). In the Library Manager install **Adafruit AS7341** (it adds Adafruit BusIO). Upload `tea_spectrometer/tea_spectrometer.ino`. It now uses the D3 LED by default; `log_brew.py` switches it back to the onboard LED for the old in-mug mode, so you never need to re-upload.
 2. Close the Serial Monitor. On the computer: `pip install pyserial numpy matplotlib`, then `python log_brew.py --list` to find the port.
 3. Put a cuvette of water in, cover it, and run:
    ```
@@ -107,7 +117,7 @@ Beer–Lambert is only a straight line up to a certain absorbance; above it, str
    | 0.75 | 3 mL | 1 mL |
    | 1 | 4 mL | 0 mL |
 
-4. Cap, invert three times, and run:
+4. Mix each one by drawing it up and down in the syringe twice, then run:
    ```
    python photometer.py --port PORT linearity
    ```
@@ -127,7 +137,7 @@ The trick is that **taking a sample stops its brewing**: once a millilitre of te
 **Brew (10 minutes)**
 4. Heat the water. Check it with the thermometer and pour the planned volume when it reaches the target temperature. Write the actual temperature in `actual_start_temp_C`.
 5. Drop the bag in and start a stopwatch at the same moment. No milk, no sugar, no stirring, and don't squeeze or move the bag.
-6. A few seconds before each time point, slide the 1 mL syringe in **halfway down, halfway between the bag and the mug wall**, the same spot every time. Draw slowly so you don't stir it. At the time point, squirt it into that time's cuvette, cap it, invert three times. If you have a probe thermometer in the mug, note the water temperature in `water_temp_C`.
+6. A few seconds before each time point, slide the 1 mL syringe in **halfway down, halfway between the bag and the mug wall**, the same spot every time. Draw slowly so you don't stir it. At the time point, squirt it into that time's cuvette and mix by drawing it up and down twice with a clean syringe (or cover with cling film and invert). If you have a probe thermometer in the mug, note the water temperature in `water_temp_C`.
 7. At 0.5 and 1 minute this is quick; practise once with water first.
 
 **Measure (about 5 minutes, within 30 minutes of brewing)**
