@@ -2,7 +2,7 @@
 
 You are building a **single-wavelength photometer**: a blue LED shines through a 1 cm cuvette of diluted tea onto your AS7341 sensor. It measures absorbance at about 445 nm, which by the Beer–Lambert law is proportional to the concentration of the brown tea pigments, and so to the total polyphenols the simulators output. It is the same idea as your friend's Raspberry Pi photometer (LED, cuvette, photodiode), with the AS7341 as the detector and a blue LED instead of their 620 nm red one, because tea absorbs blue light and the blue dye in their lab absorbs red.
 
-Cost: about £60 for everything, or about £70 with the optional scale. Every part below has a UK shop link (prices checked on 2 December 2026).
+Cost: about £65 for everything, or about £75 with the optional scale. Every part below has a UK shop link (prices checked on 2 December 2026).
 
 ---
 
