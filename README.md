@@ -15,7 +15,7 @@ A physics-based simulator of black tea strength, for building a machine-learning
 | `simulator/tea_brewing_explained.ipynb` | Explainer: tea chemistry, the polyphenol assay, colour and Beer–Lambert, diffusion maths, temperature, the simulator and its calibration, further reading. |
 | `docs/` | PDF version of the explainer and plots (including the convection flow and tea plume). |
 | `experiment/brew_plan_and_readings.csv` | Plan for 20 brews (4 temperatures × 4 water volumes + 4 repeats, random order) with a row per reading. **Fill this in** if you take readings by hand. |
-| `spectrometer/` | Arduino + AS7341 spectrometer: parts list, wiring, sketch, and `log_brew.py`, which records a brew continuously and saves absorbance per colour band. |
+| `spectrometer/` | Arduino + AS7341 light sensor, used two ways. **Cuvette photometer** (`photometer.py`, guide in `PHOTOMETER_GUIDE.md`): a blue LED through a 1 cm cuvette of diluted tea, absorbance at 445 nm written straight into the brew plan CSV. **In-mug mode** (`log_brew.py`): records a brew continuously from above the mug. |
 | `research/tea-strength-papers.md` | The papers the model is built on. |
 
 ## Quick start
@@ -57,7 +57,7 @@ Both accept numpy arrays, so a whole design of experiments runs in one call. Sug
 
 ## Measuring your own tea
 
-1. Build the spectrometer (`spectrometer/README.md`) or measure colour by hand.
+1. Build the cuvette photometer (`spectrometer/PHOTOMETER_GUIDE.md`) or measure colour by hand.
 2. Run the brews in `experiment/brew_plan_and_readings.csv`.
 3. Refit the simulator parameters to your data, keeping a few brews back to test it.
 4. Build the emulator on the refitted simulator.
