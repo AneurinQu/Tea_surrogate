@@ -31,8 +31,11 @@ differences on a 32 x 40 grid, explicit time stepping (dt = 0.05 s, smaller if N
   buoyancy from BOTH temperature (hot water rises) and dissolved tea (tea
   solution is denser and sinks, the "streamers" you see from a tea bag).
       d(omega)/dt + u.grad(omega) - u_r omega / r
-          = nu (lap(omega) - omega/r^2) - g d(beta_T T - beta_c c)/dr
+          = nu (lap(omega) - omega/r^2) + g d(beta_T T - beta_c c)/dr
       E^2 psi = -r omega,   u_r = (1/r) dpsi/dz,  u_z = -(1/r) dpsi/dr
+  (omega here is minus the usual du_r/dz - du_z/dr, hence the + sign on
+  the buoyancy torque; checked: tea alone sinks down the axis, heat alone
+  rises up the axis.)
   No-slip walls and bottom (Thom's wall vorticity), free-slip top surface.
   The bag is a porous (Darcy) region that strongly damps flow through it.
 * Heat: advection-diffusion of temperature; heat lost at the open surface
@@ -265,7 +268,9 @@ def simulate_cfd(ratio, temp, time, volume_ml=250.0, mug_mass_g=300.0,
         # buoyancy: density anomaly from cells to corners, radial gradient
         b = BETA_T * T - BETA_C * c / 1e6                       # c back to mg/mL
         db_dr = ((b[1:, 1:] + b[1:, :-1]) - (b[:-1, 1:] + b[:-1, :-1])) / (2 * g.dr)
-        src = -G * db_dr
+        # With E^2 psi = -r omega (as solved here), omega is minus the usual
+        # du_r/dz - du_z/dr, so the buoyancy torque -g d(b)/dr enters with a plus sign.
+        src = G * db_dr
         w_new = w.copy()
         w_new[1:-1, 1:-1] = w[1:-1, 1:-1] + dt * (-adv + u_i * w[1:-1, 1:-1] / r_i + nu * lap + src)
         w_new[g.bag_n] /= (1 + BAG_DARCY * dt)                  # porous bag damps flow
