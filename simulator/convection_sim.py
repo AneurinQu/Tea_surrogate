@@ -39,7 +39,7 @@ differences on a 32 x 40 grid, explicit time stepping (dt = 0.05 s, smaller if N
   (convection + radiation + evaporation, as teabag_mug_sim.py) and through
   the side and bottom into a lumped ceramic mug that loses heat to the room.
 * Tea: advection-diffusion of polyphenol concentration c, conservative
-  finite volumes with exactly divergence-free fluxes (2 pi delta psi), so tea
+  finite volumes with van Leer limited (TVD) face values, as lian_astill_cfd.py with exactly divergence-free fluxes (2 pi delta psi), so tea
   mass is conserved to round-off. Source: the leaves in the bag, modelled
   exactly as diffusion_sim.py (Fick's law in 9 particle-size classes, surface
   film, finite-difference radial grid), driven by the bag's mean temperature
@@ -68,6 +68,7 @@ import scipy.sparse.linalg as spla
 
 import diffusion_sim as _d
 import teabag_mug_sim as _m
+from lian_astill_cfd import _tvd_face
 
 G = 9.81
 RHO, CP = 1000.0, 4184.0
@@ -84,6 +85,7 @@ BAG_DARCY = 50.0         # 1/s, flow damping in the bag (nu / permeability, capp
 NR, NZ = 32, 40
 DT = 0.05                # s
 LEAF_EVERY = 10          # update the leaf diffusion model every N flow steps
+ADVECTION = "vanleer"    # tea and heat face values: "vanleer" (TVD) or "upwind" (first order)
 
 
 class _Grid:
@@ -176,19 +178,26 @@ class _Leaves:
         return before - self.content()                             # mg released
 
 
-def _advect_diffuse(phi, Qr, Qz, g, kappa, dt):
-    """Conservative upwind advection + diffusion of a cell field (no-flux walls).
-    Returns d(phi * vol)/dt."""
+def _advect_diffuse(phi, Qr, Qz, g, kappa, dt, scheme="vanleer"):
+    """Conservative advection + diffusion of a cell field (no-flux walls).
+    Face values are van Leer limited (TVD, second order where smooth, no new
+    extrema) or first-order upwind. Returns d(phi * vol)/dt."""
     F = np.zeros_like(phi)
     # radial faces 1..NR-1 (axis and wall faces carry no flux)
     q = Qr[1:-1, :]
-    up = np.where(q > 0, phi[:-1, :], phi[1:, :])
+    if scheme == "upwind":
+        up = np.where(q > 0, phi[:-1, :], phi[1:, :])
+    else:
+        up = _tvd_face(phi, q, 0)
     flux = q * up - kappa * g.A_r[1:-1, :] * (phi[1:, :] - phi[:-1, :]) / g.dr
     F[:-1, :] -= flux
     F[1:, :] += flux
     # axial faces 1..NZ-1
     q = Qz[:, 1:-1]
-    up = np.where(q > 0, phi[:, :-1], phi[:, 1:])
+    if scheme == "upwind":
+        up = np.where(q > 0, phi[:, :-1], phi[:, 1:])
+    else:
+        up = _tvd_face(phi, q, 1)
     flux = q * up - kappa * g.A_z[:, 1:-1] * (phi[:, 1:] - phi[:, :-1]) / g.dz
     F[:, :-1] -= flux
     F[:, 1:] += flux
@@ -197,9 +206,14 @@ def _advect_diffuse(phi, Qr, Qz, g, kappa, dt):
 
 def simulate_cfd(ratio, temp, time, volume_ml=250.0, mug_mass_g=300.0,
                  room_temp=20.0, humidity=0.5, nu_eff=None, return_fields=False,
-                 snapshot_every_s=None, _bag_scale=None):
-    """One convection-diffusion run. Scalars only (each run is expensive)."""
+                 snapshot_every_s=None, advection=None, _bag_scale=None):
+    """One convection-diffusion run. Scalars only (each run is expensive).
+
+    advection: "vanleer" (default, ADVECTION) or "upwind" for tea and heat."""
     nu = NU_EFF if nu_eff is None else float(nu_eff)
+    scheme = ADVECTION if advection is None else advection
+    if scheme not in ("vanleer", "upwind"):
+        raise ValueError("advection must be 'vanleer' or 'upwind'")
     W = ratio * volume_ml / 1000.0
     g = _Grid(volume_ml, 1.0 if _bag_scale is None else _bag_scale)
     leaves = _Leaves(W, temp)
@@ -227,7 +241,7 @@ def simulate_cfd(ratio, temp, time, volume_ml=250.0, mug_mass_g=300.0,
         Qz = -2 * np.pi * (psi[1:, :] - psi[:-1, :])           # (NR, NZ+1), axial faces
 
         # --- heat
-        dH = _advect_diffuse(T, Qr, Qz, g, nu, dt) * RHO * CP
+        dH = _advect_diffuse(T, Qr, Qz, g, nu, dt, scheme) * RHO * CP
         Ts = T[:, -1]
         evap = (_m.H_TOP / (_m.RHO_AIR * _m.CP_AIR)) * (_m._vapour_density(Ts) - _m._vapour_density(room_temp, humidity))
         dH[:, -1] -= A_top * ((_m.H_TOP + _m.H_TOP_RAD) * (Ts - room_temp) + np.maximum(evap, 0) * _m.LATENT_HEAT)
@@ -239,7 +253,7 @@ def simulate_cfd(ratio, temp, time, volume_ml=250.0, mug_mass_g=300.0,
         T = T + dt * dH / heat_cap
 
         # --- tea: transport, then release from the leaves into the bag cells
-        c = c + dt * _advect_diffuse(c, Qr, Qz, g, nu, dt) / g.vol
+        c = c + dt * _advect_diffuse(c, Qr, Qz, g, nu, dt, scheme) / g.vol
         if step % LEAF_EVERY == 0:
             T_bag = np.sum(T[g.bag] * g.vol[g.bag]) / bag_vol
             c_bag = np.sum(c[g.bag] * g.vol[g.bag]) / (bag_vol * 1e6)          # mg/mL
