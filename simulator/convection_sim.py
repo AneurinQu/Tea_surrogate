@@ -87,6 +87,7 @@ BAG_DARCY = 50.0         # 1/s, flow damping in the bag (nu / permeability, capp
 NR, NZ = 32, 40
 DT = 0.05                # s
 LEAF_EVERY = 10          # update the leaf diffusion model every N flow steps
+ADVECTION = "vanleer"   # heat and tea transport: "vanleer" (TVD, 2nd order) or "upwind"
 
 
 class _Grid:
@@ -179,20 +180,48 @@ class _Leaves:
         return before - self.content()                             # mg released
 
 
+def _face_values(phi, q, vol, dt, axis):
+    """Face values on interior faces along `axis` for flux q (m3/s).
+
+    ADVECTION = "vanleer": second-order TVD (MUSCL with the van Leer limiter and
+    the Lax-Wendroff factor 1 - C, C = |q| dt / upwind cell volume), so steep
+    fronts stay sharp without new wiggles. "upwind": first order (the original).
+    """
+    p = np.moveaxis(phi, axis, 0)
+    qq = np.moveaxis(q, axis, 0)
+    L1, R1 = p[:-1], p[1:]
+    if ADVECTION == "upwind":
+        face = np.where(qq > 0, L1, R1)
+        return np.moveaxis(face, 0, axis)
+    v = np.moveaxis(vol, axis, 0)
+    pm = np.concatenate([p[:1], p, p[-1:]])           # zero-gradient ghost cells
+    n = p.shape[0]
+    L2, R2 = pm[0:n - 1], pm[3:n + 2]
+    d = R1 - L1
+    safe = np.where(np.abs(d) > 1e-30, d, 1e-30)
+    lim = lambda r: (r + np.abs(r)) / (1 + np.abs(r))
+    C_pos = np.clip(np.abs(qq) * dt / v[:-1], 0, 1)
+    C_neg = np.clip(np.abs(qq) * dt / v[1:], 0, 1)
+    face = np.where(qq > 0,
+                    L1 + 0.5 * (1 - C_pos) * lim((L1 - L2) / safe) * d,
+                    R1 - 0.5 * (1 - C_neg) * lim((R2 - R1) / safe) * d)
+    return np.moveaxis(face, 0, axis)
+
+
 def _advect_diffuse(phi, Qr, Qz, g, kappa, dt):
-    """Conservative upwind advection + diffusion of a cell field (no-flux walls).
-    Returns d(phi * vol)/dt."""
+    """Conservative advection (van Leer TVD by default) + diffusion of a cell
+    field, no-flux walls. Returns d(phi * vol)/dt."""
     F = np.zeros_like(phi)
     # radial faces 1..NR-1 (axis and wall faces carry no flux)
     q = Qr[1:-1, :]
-    up = np.where(q > 0, phi[:-1, :], phi[1:, :])
-    flux = q * up - kappa * g.A_r[1:-1, :] * (phi[1:, :] - phi[:-1, :]) / g.dr
+    face = _face_values(phi, q, g.vol, dt, 0)
+    flux = q * face - kappa * g.A_r[1:-1, :] * (phi[1:, :] - phi[:-1, :]) / g.dr
     F[:-1, :] -= flux
     F[1:, :] += flux
     # axial faces 1..NZ-1
     q = Qz[:, 1:-1]
-    up = np.where(q > 0, phi[:, :-1], phi[:, 1:])
-    flux = q * up - kappa * g.A_z[:, 1:-1] * (phi[:, 1:] - phi[:, :-1]) / g.dz
+    face = _face_values(phi, q, g.vol, dt, 1)
+    flux = q * face - kappa * g.A_z[:, 1:-1] * (phi[:, 1:] - phi[:, :-1]) / g.dz
     F[:, :-1] -= flux
     F[:, 1:] += flux
     return F
