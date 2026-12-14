@@ -14,6 +14,6 @@ Held-out (ceiling model): B10 +13%, B11 -3%, B12 +75%.
 End temperature: heat-loss x 0.75 gives RMS 2.3 C (cal), 1.6 C (held out).
 
 Caveats: most readings have A > 3 (camera ceiling), bag mass not logged (3.125 g assumed),
-blank = cup of water (A = 0); the empty cup (A = 2.17) is an extra sample, not the blank, dilution factor 4 may not be applied. B04 and B12 are outliers.
+blank = cup of water (A = 0); the empty cup (A = 2.17) is an extra sample, not the blank, samples were undiluted tea photographed in cups (no x4 dilution), which is why A saturates. B04 and B12 are outliers.
 
 Run: `python run_cfd_heatscan.py B01 0.75` (one brew), `python fit_absorbance_per_cm.py`.
