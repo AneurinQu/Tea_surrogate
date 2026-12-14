@@ -31,8 +31,11 @@ differences on a 32 x 40 grid, explicit time stepping (dt = 0.05 s, smaller if N
   buoyancy from BOTH temperature (hot water rises) and dissolved tea (tea
   solution is denser and sinks, the "streamers" you see from a tea bag).
       d(omega)/dt + u.grad(omega) - u_r omega / r
-          = nu (lap(omega) - omega/r^2) - g d(beta_T T - beta_c c)/dr
+          = nu (lap(omega) - omega/r^2) + g d(beta_T T - beta_c c)/dr
       E^2 psi = -r omega,   u_r = (1/r) dpsi/dz,  u_z = -(1/r) dpsi/dr
+  (omega here is minus the usual du_r/dz - du_z/dr, hence the + sign on
+  the buoyancy torque; checked: tea alone sinks down the axis, heat alone
+  rises up the axis.)
   No-slip walls and bottom (Thom's wall vorticity), free-slip top surface.
   The bag is a porous (Darcy) region that strongly damps flow through it.
 * Heat: advection-diffusion of temperature; heat lost at the open surface
@@ -84,6 +87,7 @@ BAG_DARCY = 50.0         # 1/s, flow damping in the bag (nu / permeability, capp
 NR, NZ = 32, 40
 DT = 0.05                # s
 LEAF_EVERY = 10          # update the leaf diffusion model every N flow steps
+ADVECTION = "vanleer"   # heat and tea transport: "vanleer" (TVD, 2nd order) or "upwind"
 
 
 class _Grid:
@@ -176,20 +180,48 @@ class _Leaves:
         return before - self.content()                             # mg released
 
 
+def _face_values(phi, q, vol, dt, axis):
+    """Face values on interior faces along `axis` for flux q (m3/s).
+
+    ADVECTION = "vanleer": second-order TVD (MUSCL with the van Leer limiter and
+    the Lax-Wendroff factor 1 - C, C = |q| dt / upwind cell volume), so steep
+    fronts stay sharp without new wiggles. "upwind": first order (the original).
+    """
+    p = np.moveaxis(phi, axis, 0)
+    qq = np.moveaxis(q, axis, 0)
+    L1, R1 = p[:-1], p[1:]
+    if ADVECTION == "upwind":
+        face = np.where(qq > 0, L1, R1)
+        return np.moveaxis(face, 0, axis)
+    v = np.moveaxis(vol, axis, 0)
+    pm = np.concatenate([p[:1], p, p[-1:]])           # zero-gradient ghost cells
+    n = p.shape[0]
+    L2, R2 = pm[0:n - 1], pm[3:n + 2]
+    d = R1 - L1
+    safe = np.where(np.abs(d) > 1e-30, d, 1e-30)
+    lim = lambda r: (r + np.abs(r)) / (1 + np.abs(r))
+    C_pos = np.clip(np.abs(qq) * dt / v[:-1], 0, 1)
+    C_neg = np.clip(np.abs(qq) * dt / v[1:], 0, 1)
+    face = np.where(qq > 0,
+                    L1 + 0.5 * (1 - C_pos) * lim((L1 - L2) / safe) * d,
+                    R1 - 0.5 * (1 - C_neg) * lim((R2 - R1) / safe) * d)
+    return np.moveaxis(face, 0, axis)
+
+
 def _advect_diffuse(phi, Qr, Qz, g, kappa, dt):
-    """Conservative upwind advection + diffusion of a cell field (no-flux walls).
-    Returns d(phi * vol)/dt."""
+    """Conservative advection (van Leer TVD by default) + diffusion of a cell
+    field, no-flux walls. Returns d(phi * vol)/dt."""
     F = np.zeros_like(phi)
     # radial faces 1..NR-1 (axis and wall faces carry no flux)
     q = Qr[1:-1, :]
-    up = np.where(q > 0, phi[:-1, :], phi[1:, :])
-    flux = q * up - kappa * g.A_r[1:-1, :] * (phi[1:, :] - phi[:-1, :]) / g.dr
+    face = _face_values(phi, q, g.vol, dt, 0)
+    flux = q * face - kappa * g.A_r[1:-1, :] * (phi[1:, :] - phi[:-1, :]) / g.dr
     F[:-1, :] -= flux
     F[1:, :] += flux
     # axial faces 1..NZ-1
     q = Qz[:, 1:-1]
-    up = np.where(q > 0, phi[:, :-1], phi[:, 1:])
-    flux = q * up - kappa * g.A_z[:, 1:-1] * (phi[:, 1:] - phi[:, :-1]) / g.dz
+    face = _face_values(phi, q, g.vol, dt, 1)
+    flux = q * face - kappa * g.A_z[:, 1:-1] * (phi[:, 1:] - phi[:, :-1]) / g.dz
     F[:, :-1] -= flux
     F[:, 1:] += flux
     return F
@@ -265,7 +297,9 @@ def simulate_cfd(ratio, temp, time, volume_ml=250.0, mug_mass_g=300.0,
         # buoyancy: density anomaly from cells to corners, radial gradient
         b = BETA_T * T - BETA_C * c / 1e6                       # c back to mg/mL
         db_dr = ((b[1:, 1:] + b[1:, :-1]) - (b[:-1, 1:] + b[:-1, :-1])) / (2 * g.dr)
-        src = -G * db_dr
+        # With E^2 psi = -r omega (as solved here), omega is minus the usual
+        # du_r/dz - du_z/dr, so the buoyancy torque -g d(b)/dr enters with a plus sign.
+        src = G * db_dr
         w_new = w.copy()
         w_new[1:-1, 1:-1] = w[1:-1, 1:-1] + dt * (-adv + u_i * w[1:-1, 1:-1] / r_i + nu * lap + src)
         w_new[g.bag_n] /= (1 + BAG_DARCY * dt)                  # porous bag damps flow
