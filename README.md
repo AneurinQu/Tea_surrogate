@@ -6,6 +6,7 @@ A physics-based simulator of black tea strength, for building a machine-learning
 
 | Folder | Contents |
 |---|---|
+| `tea_cfd_calibrated/` | **Calibrated mug CFD (start here).** Self-contained: the CFD calibrated to our 14 Dec brew log, output in absorbance per cm. `run_cfd.py` runs one brew; `sample_outputs.py` generates random samples to CSV (one 3.125 g bag; water, temperature, time random). See its README. |
 | `simulator/tea_sim.py` | **Lab simulator.** Loose leaf, stirred, water held at temperature. Inputs: tea-to-water ratio (g/L), temperature (°C), steep time (min). Output: polyphenol strength (mg GAE/mL). numpy only; 100,000 runs in ~5 ms. |
 | `simulator/teabag_mug_sim.py` | **Tea bag in a mug simulator.** Same inputs and output, but the water cools freely (heats the mug, loses heat through the wall and by evaporation) and the bag slows extraction. 100,000 runs in ~1 s. |
 | `simulator/diffusion_sim.py` | **Diffusion simulator.** Fick's law solved by finite differences inside leaf particles (9 size classes, surface film, finite cup). Most accurate on held-out data (0.5 %). `method="series"` gives a 100x faster analytic approximation (about 2.5 % lower), a ready-made low/high-fidelity pair. Same inputs and output as tea_sim.py. |
